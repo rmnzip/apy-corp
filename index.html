@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APY Corp</title>
+<meta name="description" content="APY Corp, SAS au capital de 1 000 €, RCS Paris 900 918 673. Informations légales à copier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Caslon+Text:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1b1b1b; --ink:#e9e2d3; --dim:rgba(233,226,211,.62); --line:rgba(233,226,211,.2);
+    --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --pad:clamp(20px, 3vw, 44px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  body{font-family:var(--mono);font-size:13px;letter-spacing:.02em;text-transform:uppercase;overflow-x:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
+  ::selection{background:var(--ink);color:var(--bg)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  .top{padding:clamp(28px,4vw,56px) var(--pad) 0}
+  canvas.pix{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .caps{display:flex;justify-content:space-between;gap:20px;font-size:13px;margin-top:18px}
+
+  .list{list-style:none;margin:clamp(48px,6vw,84px) var(--pad) 0;border-top:1px solid var(--line)}
+  .list li{display:grid;grid-template-columns:minmax(150px,24%) 1fr auto;align-items:center;gap:24px;
+           padding:17px 0;border-bottom:1px solid var(--line)}
+  .k{font-size:13px;color:var(--dim)}
+  .v{font-size:clamp(16px,1.6vw,22px);line-height:1.3}
+
+  .cp{width:104px;height:36px;border:1px solid var(--ink);font-size:12px;font-weight:500;transition:background .15s,color .15s}
+  .cp:hover,.cp.ok{background:var(--ink);color:var(--bg)}
+  .all{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px var(--pad) 0}
+  .ext{display:flex;gap:28px;font-size:13px}
+  .ext a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:3px;transition:border-color .15s}
+  .ext a:hover{border-color:var(--ink)}
+  .all .cp{width:auto;height:44px;padding:0 26px;background:var(--ink);color:var(--bg)}
+  .all .cp:hover{background:#fff}
+
+  .band{width:100%;aspect-ratio:1544/400;margin-top:clamp(56px,7vw,100px)}
+  .band canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+
+  @media (max-width:640px){
+    .caps{flex-direction:column;gap:4px}
+    .list li{grid-template-columns:1fr auto;gap:6px 16px;padding:14px 0}
+    .k{grid-column:1}
+    .v{grid-column:1;grid-row:2}
+    .cp{grid-column:2;grid-row:1 / span 2}
+    .cp{width:80px}
+    .all{flex-direction:column-reverse;align-items:stretch}
+    .all .cp{width:100%}
+    .ext{justify-content:space-between}
+    .band{aspect-ratio:1544/700}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1 class="sr">APY Corp</h1>
+  <canvas class="pix" data-text="APY CORP" data-font='italic 700 {s}px "Libre Caslon Text"' data-condense=".9" aria-hidden="true"></canvas>
+  <div class="caps"><span>Holding · Paris</span><span>Active depuis 2021</span></div>
+</header>
+
+<main>
+  <ul class="list" id="list"></ul>
+  <div class="all">
+    <nav class="ext" aria-label="Registres">
+      <a href="https://www.pappers.fr/entreprise/apy-corp-900918673" target="_blank" rel="noopener">Pappers ↗</a>
+      <a href="https://www.societe.com/societe/apy-corp-900918673.html" target="_blank" rel="noopener">Societe.com ↗</a>
+    </nav>
+    <button class="cp" id="all">Tout copier</button>
+  </div>
+</main>
+
+<div class="band" aria-hidden="true"><canvas id="moon"></canvas></div>
+
+<script>
+const FIELDS = [
+  ["Forme",           "SAS au capital de 1\u00a0000\u00a0€"],
+  ["SIREN",           "900 918 673"],
+  ["SIRET",           "900 918 673 00022"],
+  ["TVA",             "FR23 900 918 673"],
+  ["RCS",             "Paris 900 918 673"],
+  ["Siège",           "9 rue des Colonnes, 75002 Paris"],
+  ["Code NAF",        "70.22Z"],
+  ["Président",       "Arman Amini"],
+  ["Création",        "14/06/2021"],
+];
+const list = document.getElementById('list');
+for (const [k,v] of FIELDS){
+  const li = document.createElement('li');
+  li.innerHTML = `<span class="k">${k}</span><span class="v">${v}</span><button class="cp" data-copy="${v.replace(/\u00a0/g," ")}" aria-label="Copier ${k}">Copier</button>`;
+  list.appendChild(li);
+}
+const ALL = ["APY CORP"].concat(FIELDS.map(([k,v]) => k==="Forme" ? v : `${k} ${v}`)).join("\n").replace(/\u00a0/g," ");
+
+async function copy(text, btn){
+  try { await navigator.clipboard.writeText(text) }
+  catch(e){ const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove() }
+  const label = btn.textContent; btn.textContent = 'Copié ✓'; btn.classList.add('ok');
+  clearTimeout(btn._t); btn._t = setTimeout(()=>{ btn.textContent = label; btn.classList.remove('ok') }, 1400);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cp'); if (!b) return;
+  copy(b.id === 'all' ? ALL : b.dataset.copy, b);
+});
+
+/* ---------- pixel serif: render the font at low resolution, threshold, upscale ---------- */
+const INK=[233,226,211]; let LEAD_ROWS=0;
+async function pixelText(cv){
+  const font=cv.dataset.font, text=cv.dataset.text, sx=+cv.dataset.condense||1;
+  await document.fonts.load(font.replace('{s}',40), text);
+  // one pixel grid for every line: the pixel is a fixed CSS size, so both hero lines share it
+  const vw=innerWidth, px= vw>1400?5.5 : vw>1000?4.5 : vw>640?3.5 : 2.6;
+  const m0=document.createElement('canvas').getContext('2d'); m0.font=font.replace('{s}',100);
+  const m=m0.measureText(text);
+  const wide=(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)*sx*1.035, tall=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  let k;
+  if(cv.dataset.rows){ k = Math.round(+cv.dataset.rows*LEAD_ROWS)/tall; }      // sized from the lead line's height
+  else { k = Math.max(40, Math.round(cv.clientWidth/px))/wide; }               // fills its width
+  const W=Math.ceil(wide*k), size=100*k;
+  const asc=m.actualBoundingBoxAscent*k, desc=m.actualBoundingBoxDescent*k;
+  const H=Math.ceil(asc+desc)+1;
+  if(cv.dataset.rows) cv.style.width=(W*px)+'px';
+  else if(!LEAD_ROWS) LEAD_ROWS=H;
+  cv.width=W; cv.height=H;
+  const c=cv.getContext('2d');
+  c.clearRect(0,0,W,H); c.save(); c.scale(sx,1);
+  c.font=font.replace('{s}',size); c.fillStyle='#fff';
+  c.fillText(text, m.actualBoundingBoxLeft*k, asc+.5); c.restore();
+  const d=c.getImageData(0,0,W,H), p=d.data;
+  for(let i=0;i<p.length;i+=4){const on=p[i+3]>105; p[i]=INK[0];p[i+1]=INK[1];p[i+2]=INK[2];p[i+3]=on?255:0}
+  c.putImageData(d,0,0);
+}
+
+/* ---------- dithered moon horizon (procedural, Bayer 8x8) ---------- */
+const BAYER=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
+function rng(s){return()=>(s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,((s^s>>>7)>>>0)/4294967296)}
+function noiseFactory(seed){
+  const r=rng(seed), P=new Uint8Array(512), G=[];
+  for(let i=0;i<256;i++){P[i]=i;const a=r()*6.283;G[i]=[Math.cos(a),Math.sin(a)]}
+  for(let i=255;i>0;i--){const j=r()*(i+1)|0;[P[i],P[j]]=[P[j],P[i]]} for(let i=0;i<256;i++)P[i+256]=P[i];
+  const f=t=>t*t*t*(t*(t*6-15)+10);
+  return (x,y)=>{const X=Math.floor(x)&255,Y=Math.floor(y)&255;x-=Math.floor(x);y-=Math.floor(y);
+    const g=(h,dx,dy)=>{const v=G[h];return v[0]*dx+v[1]*dy};
+    const a=g(P[X+P[Y]],x,y),b=g(P[X+1+P[Y]],x-1,y),c=g(P[X+P[Y+1]],x,y-1),d=g(P[X+1+P[Y+1]],x-1,y-1);
+    const u=f(x),v=f(y);return (a+(b-a)*u)+((c+(d-c)*u)-(a+(b-a)*u))*v;}
+}
+function drawMoon(){
+  const cv=document.getElementById('moon'), box=cv.getBoundingClientRect();
+  const cell=box.width>900?2:1.5;
+  const W=Math.round(box.width/cell), H=Math.round(box.height/cell);
+  cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'), img=c.createImageData(W,H), p=img.data;
+  const n=noiseFactory(7), r=rng(42);
+  // a huge sphere seen from the front: only its crown shows, so the surface reads as a landscape up to a horizon
+  const R=W*1.25, cx=W*.5, cy=H*.07+R;
+  const craters=[];
+  for(let i=0;i<240;i++){const t=r();craters.push({lo:(r()-.5)*3.2, la:-.72-r()*.8, s:.008+Math.pow(t,3.2)*.09})}
+  craters.push({lo:.0, la:-1.02, s:.17},{lo:-.62,la:-.86,s:.07},{lo:.55,la:-.9,s:.06}); // hero craters
+  const fbm=(x,y)=>{let s=0,a=.5,f=1;for(let o=0;o<6;o++){s+=a*n(x*f,y*f);f*=2.07;a*=.52}return s};
+  const HB=new Float32Array(W*H), IN=new Uint8Array(W*H), BASE=new Float32Array(W*H);
+  const L=[-.45,-.75,.48], Ln=Math.hypot(...L);
+  // pass 1: height field in surface coordinates (lon, lat)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=(x-cx)/R, dy=(y-cy)/R, r2=dx*dx+dy*dy, j=y*W+x; if(r2>=1) continue;
+    const z=Math.sqrt(1-r2), lat=Math.asin(dy), lon=Math.atan2(dx,z), cl=Math.cos(lat);
+    let h=fbm(lon*14,lat*14)*.03 + fbm(lon*70,lat*70)*.006;
+    for(const k of craters){
+      const a=(lon-k.lo)*cl, b=lat-k.la; if(Math.abs(a)>k.s*1.5||Math.abs(b)>k.s*1.5) continue;
+      const d=Math.hypot(a,b)/k.s;
+      if(d<1) h-= k.s*.42*(1-d*d);                                   // bowl
+      h+= k.s*.16*Math.exp(-Math.pow((d-1)/.16,2));                  // raised rim
+      if(k.s>.12) h+= k.s*.22*Math.exp(-Math.pow(d/.12,2));          // central peak
+    }
+    HB[j]=h; IN[j]=1; BASE[j]=Math.max(0,(dx*L[0]+dy*L[1]+z*L[2])/Ln);
+  }
+  // pass 2: shade by the slope seen on screen (light from the upper left), then dither
+  const g=R*.55;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const j=y*W+x; let I=0;
+    if(IN[j]){
+      const hx=(HB[j-1]??HB[j])-(HB[j+1]??HB[j]), hy=(HB[j-W]??HB[j])-(HB[j+W]??HB[j]);
+      I=.34 + .3*BASE[j] + g*(hx*.62+hy*.78);
+      I+= (r()-.5)*.05;
+      const dx=(x-cx)/R, dy=(y-cy)/R, rim=1-Math.sqrt(dx*dx+dy*dy);
+      I*= Math.min(1, rim*60);                       // soft limb
+      I = I*.94 + Math.max(0,.18-rim*4);             // bright horizon line
+    } else { I = r()<.0014 ? .9 : 0 }                // stars
+    const on = I > BAYER[(y&7)*8+(x&7)], i=j*4;
+    if(on){p[i]=INK[0];p[i+1]=INK[1];p[i+2]=INK[2]}else{p[i]=27;p[i+1]=27;p[i+2]=27}
+    p[i+3]=255;
+  }
+  c.putImageData(img,0,0);
+}
+
+async function renderAll(){LEAD_ROWS=0;for(const c of document.querySelectorAll('canvas.pix')) await pixelText(c);drawMoon()}
+let rt; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,180)});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(renderAll);
+</script>
+</body>
+</html>
